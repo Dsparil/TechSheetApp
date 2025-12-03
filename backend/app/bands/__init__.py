@@ -1,0 +1,1 @@
+# app/bands/__init__.py
