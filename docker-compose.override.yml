@@ -1,0 +1,9 @@
+services:
+  mobile:
+    command: ["npm", "run", "start:web"]
+    ports:
+      - "8081:8081"   # on expose juste le port web
+      # tu peux commenter les 19000/19001/19002 si tu veux :
+      # - "19000:19000"
+      # - "19001:19001"
+      # - "19002:19002"

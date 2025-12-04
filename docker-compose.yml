@@ -36,6 +36,7 @@ services:
       - ./backend/.env
     volumes:
       - ./backend:/app
+      - uploads_data:/app/uploads
     ports:
       - "5000:5000"
 
@@ -55,7 +56,9 @@ services:
       - "19000:19000"
       - "19001:19001"
       - "19002:19002"
+      - "8081:8081"
 
 volumes:
   db_data:
   mobile_node_modules:
+  uploads_data:

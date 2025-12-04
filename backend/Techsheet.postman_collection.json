@@ -1,0 +1,832 @@
+{
+  "info": {
+    "name": "BandTech API",
+    "_postman_id": "b9b4f1ec-0000-0000-0000-bandtech",
+    "description": "Collection pour l'API BandTech (Flask + MariaDB).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/api/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "health"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"secret\",\n  \"full_name\": \"Simon\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "register"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"test@example.com\",\n  \"password\": \"secret\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/auth/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Bands",
+      "item": [
+        {
+          "name": "List bands",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/bands/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create band",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Muertissima\",\n  \"description\": \"Thrash/Death from France\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bands/",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                ""
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload band logo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bands/{{band_id}}/logo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                "{{band_id}}",
+                "logo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Members",
+      "item": [
+        {
+          "name": "List members of band",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/bands/{{band_id}}/members?include_inactive=false",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                "{{band_id}}",
+                "members"
+              ],
+              "query": [
+                {
+                  "key": "include_inactive",
+                  "value": "false"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Simon\",\n  \"stage_role\": \"Chant / Guitare\",\n  \"allergies\": \"Arachides\",\n  \"disability\": null,\n  \"notes\": \"Ne mange pas de gluten\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bands/{{band_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                "{{band_id}}",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update member",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"stage_role\": \"Chant lead\",\n  \"notes\": \"Préférer les retours de scène à gauche\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/members/{{person_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{person_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Archive member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/members/{{person_id}}/archive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{person_id}}",
+                "archive"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upload member photo",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/api/members/{{person_id}}/photo",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "members",
+                "{{person_id}}",
+                "photo"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "TechSheets",
+      "item": [
+        {
+          "name": "List tech sheets for band",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/bands/{{band_id}}/techsheets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                "{{band_id}}",
+                "techsheets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Create tech sheet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Config Salle\",\n  \"venue_name\": \"Le Ferrailleur\",\n  \"stage_size\": \"6m x 4m\",\n  \"lodging_requirements\": \"2 chambres twin\",\n  \"food_requirements\": \"1 vegan, 1 sans porc\",\n  \"logistics_requirements\": \"Parking pour 1 van\",\n  \"other_requirements\": \"WiFi si possible\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/bands/{{band_id}}/techsheets",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "bands",
+                "{{band_id}}",
+                "techsheets"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get tech sheet (full details)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Update tech sheet basic info",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Config Festival\",\n  \"stage_size\": \"10m x 6m\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List tech sheet members",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add tech sheet member",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"person_id\": {{person_id}},\n  \"display_order\": 1,\n  \"custom_role\": \"Chant lead\",\n  \"notes\": \"Toujours au centre\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/members",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "members"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List gear",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/gear",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "gear"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add gear item",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Tête 5150\",\n  \"category\": \"Guitare\",\n  \"quantity\": 1,\n  \"provided_by\": \"band\",\n  \"notes\": \"Avec baffle 4x12\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/gear",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "gear"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List patch channels",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/patch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "patch"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Add patch channel",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"channel_number\": 1,\n  \"source_name\": \"Kick\",\n  \"mic_or_di\": \"Beta52\",\n  \"phantom_power\": false,\n  \"stage_position\": \"Drummer\",\n  \"notes\": \"Gate léger\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/patch",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "patch"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Get stage plot",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/stageplot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "stageplot"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Upsert stage plot (layout_json)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Plan standard\",\n  \"width_units\": 800,\n  \"height_units\": 400,\n  \"layout_json\": [\n    { \"id\": \"obj1\", \"type\": \"musician\", \"x\": 100, \"y\": 200, \"label\": \"Chant\" }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/api/techsheets/{{tech_sheet_id}}/stageplot",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "api",
+                "techsheets",
+                "{{tech_sheet_id}}",
+                "stageplot"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Uploads (static)",
+      "item": [
+        {
+          "name": "Get uploaded file (generic)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/uploads/{{relative_path}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "uploads",
+                "{{relative_path}}"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:5000",
+      "type": "string"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "band_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "person_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "tech_sheet_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "relative_path",
+      "value": "bands/band_1_logo.png",
+      "type": "string"
+    }
+  ]
+}
