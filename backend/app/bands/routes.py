@@ -23,15 +23,17 @@ def list_bands():
     user_id = int(get_jwt_identity())
 
     memberships = BandUserRole.query.filter_by(user_id=user_id).all()
-    bands = [
-        {
-            "id": m.band.id,
-            "name": m.band.name,
-            "description": m.band.description,
-            "role": m.role,
-        }
-        for m in memberships
-    ]
+    bands = []
+
+    for m in memberships:
+        band = m.band
+        if not band:
+            continue
+        
+        band_data = band.to_dict()
+        band_data["role"] = m.role
+
+        bands.append(band_data)
 
     return jsonify(bands)
 

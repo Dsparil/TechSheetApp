@@ -153,10 +153,6 @@ def list_techsheet_members(tech_sheet_id):
 
 @techsheets_bp.post("/techsheets/<int:tech_sheet_id>/members")
 @jwt_required()
-@techsheets_bp.route("/<int:techsheet_id>/members", methods=["POST"])
-@jwt_required()
-@techsheets_bp.route("/<int:techsheet_id>/members", methods=["POST"])
-@jwt_required()
 def create_techsheet_member(techsheet_id):
     user_id = int(get_jwt_identity())
 

@@ -1,49 +1,55 @@
 import { API_BASE_URL } from "../config";
 
-export async function apiRequest(path, options = {}) {
-  const {
-    method = "GET",
-    token,
-    body,
-  } = options;
+export async function apiRequest(path, { method = "GET", token, body } = {}) {
+  const url = `${API_BASE_URL}${path}`;
 
   const headers = {
-    "Accept": "application/json",
+    Accept: "application/json",
   };
 
-  if (!(body instanceof FormData)) {
-    headers["Content-Type"] = "application/json";
-  }
+  const isFormData =
+    typeof FormData !== "undefined" && body instanceof FormData;
 
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  // JSON classique
+  if (body && !isFormData) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const options = {
     method,
     headers,
-    body: body
-      ? body instanceof FormData
-        ? body
-        : JSON.stringify(body)
-      : undefined,
-  });
+  };
 
-  const text = await response.text();
-  let data = null;
-  try {
-    data = text ? JSON.parse(text) : null;
-  } catch (e) {
-    // pas grave, ça peut être vide
+  if (body) {
+    options.body = isFormData ? body : JSON.stringify(body);
   }
 
-  if (!response.ok) {
-    const message = data?.message || data?.msg || `HTTP ${response.status}`;
-    const error = new Error(message);
-    error.status = response.status;
-    error.data = data;
-    throw error;
+  const res = await fetch(url, options);
+
+  if (!res.ok) {
+    let msg = `HTTP ${res.status}`;
+    try {
+      const data = await res.json();
+      if (data && data.msg) {
+        msg = data.msg;
+      }
+    } catch {
+      // ignore parse error
+    }
+    throw new Error(msg);
   }
 
-  return data;
+  // No content
+  if (res.status === 204) return null;
+
+  const contentType = res.headers.get("Content-Type") || "";
+  if (contentType.includes("application/json")) {
+    return res.json();
+  }
+
+  return res.text();
 }

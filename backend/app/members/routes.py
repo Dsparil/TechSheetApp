@@ -65,8 +65,14 @@ def create_member(band_id):
         allergies=data.get("allergies"),
         disability=data.get("disability"),
         is_active=data.get("is_active", True),
+        is_vegetarian=bool(data.get("is_vegetarian", False)),
+        is_vegan=bool(data.get("is_vegan", False)),
         notes=data.get("notes"),
     )
+
+    # Option logique : si vegan → alors forcément végétarien
+    if person.is_vegan and not person.is_vegetarian:
+        person.is_vegetarian = True
 
     db.session.add(person)
     db.session.commit()
@@ -84,7 +90,7 @@ def update_member(person_id):
 
     data = request.get_json() or {}
 
-    for field in ["full_name", "stage_role", "allergies", "disability", "notes"]:
+    for field in ["full_name", "stage_role", "allergies", "disability", "notes", "is_active", "is_vegetarian", "is_vegan"]:
         if field in data:
             setattr(person, field, data[field])
 

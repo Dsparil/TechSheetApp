@@ -1,3 +1,4 @@
+from flask import url_for
 from app.extensions import db
 
 class Band(db.Model):
@@ -14,6 +15,22 @@ class Band(db.Model):
         back_populates="band",
         cascade="all, delete-orphan"
     )
+
+    def get_logo_url(self):
+        if not self.logo_path:
+            return None
+        # endpoint = ta route pour servir les fichiers uploadés
+        # adapte "main.uploaded_file" si besoin
+        return url_for("uploaded_file", filename=self.logo_path, _external=True)
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "name": self.name,
+            "description": self.description,
+            "created_at": self.created_at,
+            "logo_url": self.get_logo_url(),
+        }
 
 
 class BandUserRole(db.Model):

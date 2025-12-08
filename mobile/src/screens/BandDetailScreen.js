@@ -8,7 +8,10 @@ import {
   FlatList,
   TextInput,
   ScrollView,
+  Image,
+  Platform,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { apiRequest } from "../api/client";
 
 export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }) {
@@ -29,6 +32,11 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
   });
   const [createError, setCreateError] = useState("");
   const [creating, setCreating] = useState(false);
+
+  const [bandData, setBandData] = useState(band);
+
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [logoError, setLogoError] = useState("");
 
   const loadData = async () => {
     setError("");
@@ -54,6 +62,7 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
   };
 
   useEffect(() => {
+    setBandData(band);
     loadData();
   }, [band.id]);
 
@@ -108,6 +117,128 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
     } finally {
       setCreating(false);
     }
+  };
+
+  const handlePickLogo = async () => {
+    setLogoError("");
+
+    try {
+      // Permissions seulement sur mobile, sur le web ça ne sert à rien
+      if (Platform.OS !== "web") {
+        const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+        if (!perm.granted) {
+          setLogoError("Permission refusée pour accéder à la galerie.");
+          return;
+        }
+      }
+
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        allowsEditing: true,
+        aspect: [1, 1],
+        quality: 0.8,
+      });
+
+      if (result.canceled) {
+        return;
+      }
+
+      const asset = result.assets && result.assets[0];
+      if (!asset) {
+        setLogoError("Impossible de récupérer l’image sélectionnée.");
+        return;
+      }
+
+      const formData = new FormData();
+
+      if (Platform.OS === "web" && asset.file) {
+        // 🌐 WEB : on envoie directement le File JS
+        formData.append("file", asset.file);
+      } else {
+        // 📱 Natif (Android / iOS) : on envoie { uri, name, type }
+        const uri = asset.uri;
+        let fileName = asset.fileName || uri.split("/").pop() || "logo.png";
+
+        // S’il n’y a pas d’extension, on en met une
+        if (!/\.[a-zA-Z0-9]+$/.test(fileName)) {
+          fileName += ".png";
+        }
+
+        let mimeType = asset.mimeType || "image/png";
+        if (!mimeType.includes("/")) {
+          mimeType = "image/png";
+        }
+
+        formData.append("file", {
+          uri,
+          name: fileName,
+          type: mimeType,
+        });
+      }
+
+      setUploadingLogo(true);
+
+      // adapte l’URL si ta route est différente
+      const updatedBand = await apiRequest(`/api/bands/${band.id}/logo`, {
+        method: "POST",
+        token: auth.token,
+        body: formData,
+      });
+
+      // On suppose que l’API renvoie le band à jour (avec logo_url)
+      setBandData(updatedBand);
+    } catch (e) {
+      console.error(e);
+      setLogoError(e.message || "Erreur lors de l’upload du logo.");
+    } finally {
+      setUploadingLogo(false);
+    }
+  };
+
+  const renderLogoSection = () => {
+    const name = bandData?.name || band.name || "";
+    const initial = name ? name.charAt(0).toUpperCase() : "?";
+
+    return (
+      <View style={styles.logoRow}>
+        {bandData?.logo_url ? (
+          <Image
+            source={{ uri: bandData.logo_url }}
+            style={styles.logoImage}
+            resizeMode="contain"
+          />
+        ) : (
+          <View style={styles.logoPlaceholder}>
+            <Text style={styles.logoPlaceholderText}>{initial}</Text>
+          </View>
+        )}
+
+        <View style={{ flex: 1, marginLeft: 12 }}>
+          <Text style={styles.logoHelpTitle}>Logo du groupe</Text>
+          <Text style={styles.logoHelpText}>
+            Ce logo sera utilisé sur les fiches techniques et plus tard dans les PDF.
+          </Text>
+          {logoError ? (
+            <Text style={styles.errorSmall}>{logoError}</Text>
+          ) : null}
+        </View>
+
+        <TouchableOpacity
+          style={[
+            styles.logoButton,
+            uploadingLogo && { opacity: 0.7 },
+          ]}
+          onPress={handlePickLogo}
+          disabled={uploadingLogo}
+        >
+          {uploadingLogo ? (
+            <ActivityIndicator color="#000" />
+          ) : (
+            <Text style={styles.logoButtonText}>Changer</Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    );
   };
 
   const renderMember = ({ item }) => {
@@ -347,12 +478,18 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
           <Text style={styles.backText}>← Groupes</Text>
         </TouchableOpacity>
         <View style={{ flex: 1 }}>
-          <Text style={styles.bandNameHeader}>{band.name}</Text>
-          {band.description ? (
-            <Text style={styles.bandDescriptionHeader}>{band.description}</Text>
+          <Text style={styles.bandNameHeader}>
+            {bandData?.name || band.name}
+          </Text>
+          {(bandData?.description || band.description) ? (
+            <Text style={styles.bandDescriptionHeader}>
+              {bandData?.description || band.description}
+            </Text>
           ) : null}
         </View>
       </View>
+
+      {renderLogoSection()}
 
       {/* Onglets + bouton ajout membre */}
       <View style={styles.tabsRow}>
@@ -617,5 +754,57 @@ const styles = StyleSheet.create({
   smallButtonText: {
     color: "#fff",
     fontSize: 13,
+  },
+  logoRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+  },
+  logoImage: {
+    width: 140,
+    height: 70,
+    borderRadius: 8,
+    backgroundColor: "#000",
+  },
+  logoPlaceholder: {
+    width: 140,
+    height: 70,
+    borderRadius: 8,
+    backgroundColor: "#333",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoPlaceholderText: {
+    color: "#fff",
+    fontSize: 26,
+    fontWeight: "bold",
+  },
+  logoHelpTitle: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "bold",
+  },
+  logoHelpText: {
+    color: "#aaa",
+    fontSize: 11,
+    marginTop: 2,
+  },
+  logoButton: {
+    marginLeft: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: "#f5c518",
+  },
+  logoButtonText: {
+    color: "#000",
+    fontSize: 12,
+    fontWeight: "bold",
+  },
+  errorSmall: {
+    color: "#ff6b6b",
+    fontSize: 11,
+    marginTop: 4,
   },
 });

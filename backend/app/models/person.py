@@ -16,6 +16,9 @@ class Person(db.Model):
     photo_path = db.Column(db.String(255), nullable=True)
     notes = db.Column(db.Text, nullable=True)
 
+    is_vegetarian = db.Column(db.Boolean, default=False, nullable=False)
+    is_vegan = db.Column(db.Boolean, default=False, nullable=False)
+
     created_at = db.Column(db.DateTime, server_default=db.func.now())
     updated_at = db.Column(
         db.DateTime,
@@ -37,6 +40,8 @@ class Person(db.Model):
             "allergies": self.allergies,
             "disability": self.disability,
             "is_active": self.is_active,
+            "is_vegetarian": self.is_vegetarian,
+            "is_vegan": self.is_vegan,
             "photo_path": self.photo_path,
             "notes": self.notes,
             "created_at": self.created_at.isoformat() if self.created_at else None,
