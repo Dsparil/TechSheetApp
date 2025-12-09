@@ -18,6 +18,19 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  // --- Résumé / sections texte éditables --- //
+  const [summaryValues, setSummaryValues] = useState({
+    name: techSheet.name || "",
+    venue_name: techSheet.venue_name || "",
+    stage_size: techSheet.stage_size || "",
+    lodging_requirements: techSheet.lodging_requirements || "",
+    food_requirements: techSheet.food_requirements || "",
+    logistics_requirements: techSheet.logistics_requirements || "",
+    other_requirements: techSheet.other_requirements || "",
+  });
+  const [summaryError, setSummaryError] = useState("");
+  const [savingSummary, setSavingSummary] = useState(false);
+
   // Formulaire ajout matériel
   const [showCreateGearForm, setShowCreateGearForm] = useState(false);
   const [createGearValues, setCreateGearValues] = useState({
@@ -42,7 +55,9 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
   });
   const [createPatchError, setCreatePatchError] = useState("");
   const [creatingPatch, setCreatingPatch] = useState(false);
+
   const [bandMembers, setBandMembers] = useState([]);
+
   // Formulaire ajout membre à la fiche
   const [showCreateMemberForm, setShowCreateMemberForm] = useState(false);
   const [createMemberValues, setCreateMemberValues] = useState({
@@ -113,7 +128,6 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
     }
   };
 
-
   const loadData = async () => {
     setError("");
     setLoading(true);
@@ -122,6 +136,18 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
         token: auth.token,
       });
       setData(res);
+
+      // Met à jour les valeurs éditables avec la version complète de l'API
+      setSummaryValues((prev) => ({
+        ...prev,
+        name: res.name || "",
+        venue_name: res.venue_name || "",
+        stage_size: res.stage_size || "",
+        lodging_requirements: res.lodging_requirements || "",
+        food_requirements: res.food_requirements || "",
+        logistics_requirements: res.logistics_requirements || "",
+        other_requirements: res.other_requirements || "",
+      }));
     } catch (e) {
       console.error(e);
       setError(e.message || "Impossible de charger la fiche technique");
@@ -148,27 +174,95 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
   const patchChannels = data?.patch_channels || [];
   const stagePlot = data?.stage_plot || null;
 
-  // ---------- OVERVIEW ----------
+  // --- helpers résumé --- //
+
+  const handleChangeSummary = (field, value) => {
+    setSummaryValues((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSaveSummary = async () => {
+    setSummaryError("");
+    setSavingSummary(true);
+
+    try {
+      const payload = {
+        name: (summaryValues.name || "").trim() || null,
+        venue_name: (summaryValues.venue_name || "").trim() || null,
+        stage_size: (summaryValues.stage_size || "").trim() || null,
+        lodging_requirements:
+          (summaryValues.lodging_requirements || "").trim() || null,
+        food_requirements:
+          (summaryValues.food_requirements || "").trim() || null,
+        logistics_requirements:
+          (summaryValues.logistics_requirements || "").trim() || null,
+        other_requirements:
+          (summaryValues.other_requirements || "").trim() || null,
+      };
+
+      const updated = await apiRequest(
+        `/api/techsheets/${techSheet.id}`,
+        {
+          method: "PATCH",
+          token: auth.token,
+          body: payload,
+        }
+      );
+
+      // On met à jour les données locales avec les champs retournés + ceux non renvoyés
+      setData((prev) => ({
+        ...(prev || {}),
+        ...updated,
+        lodging_requirements: payload.lodging_requirements,
+        food_requirements: payload.food_requirements,
+        logistics_requirements: payload.logistics_requirements,
+        other_requirements: payload.other_requirements,
+      }));
+    } catch (e) {
+      console.error(e);
+      setSummaryError(e.message || "Impossible d’enregistrer la fiche.");
+    } finally {
+      setSavingSummary(false);
+    }
+  };
+
+  // ---------- OVERVIEW (EDITABLE) ----------
 
   const renderOverview = () => (
     <ScrollView
       style={styles.scroll}
       contentContainerStyle={styles.scrollContent}
+      keyboardShouldPersistTaps="handled"
     >
-      <Text style={styles.sectionTitle}>Informations générales</Text>
-      {sheet.venue_name ? (
-        <Text style={styles.overviewLine}>
-          <Text style={styles.overviewLabel}>Salle : </Text>
-          {sheet.venue_name}
-        </Text>
-      ) : null}
+      {summaryError ? <Text style={styles.error}>{summaryError}</Text> : null}
 
-      {sheet.stage_size ? (
-        <Text style={styles.overviewLine}>
-          <Text style={styles.overviewLabel}>Taille de scène : </Text>
-          {sheet.stage_size}
-        </Text>
-      ) : null}
+      <Text style={styles.sectionTitle}>Informations générales</Text>
+
+      <Text style={styles.label}>Nom de la fiche</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex: Set Festival 2026"
+        placeholderTextColor="#666"
+        value={summaryValues.name}
+        onChangeText={(text) => handleChangeSummary("name", text)}
+      />
+
+      <Text style={styles.label}>Salle / évènement</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Nom de la salle ou du festival"
+        placeholderTextColor="#666"
+        value={summaryValues.venue_name}
+        onChangeText={(text) => handleChangeSummary("venue_name", text)}
+      />
+
+      <Text style={styles.label}>Taille de scène</Text>
+      <TextInput
+        style={styles.input}
+        placeholder="Ex : 6m x 4m"
+        placeholderTextColor="#666"
+        value={summaryValues.stage_size}
+        onChangeText={(text) => handleChangeSummary("stage_size", text)}
+      />
 
       <Text style={[styles.overviewLine, { marginTop: 8 }]}>
         <Text style={styles.overviewLabel}>Créée : </Text>
@@ -179,24 +273,69 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
       <View style={{ height: 16 }} />
 
       <Text style={styles.sectionTitle}>Logement</Text>
-      <Text style={styles.paragraph}>
-        {sheet.lodging_requirements || "Aucune demande spécifique."}
-      </Text>
+      <TextInput
+        style={[styles.input, styles.multilineInput]}
+        multiline
+        placeholder="Demandes de logement (nombre de lits, hôtel, couchage, etc.)"
+        placeholderTextColor="#666"
+        value={summaryValues.lodging_requirements}
+        onChangeText={(text) =>
+          handleChangeSummary("lodging_requirements", text)
+        }
+      />
 
       <Text style={styles.sectionTitle}>Nourriture</Text>
-      <Text style={styles.paragraph}>
-        {sheet.food_requirements || "Aucune demande spécifique."}
-      </Text>
+      <TextInput
+        style={[styles.input, styles.multilineInput]}
+        multiline
+        placeholder="Repas, catering, précisions sur les régimes, horaires de service..."
+        placeholderTextColor="#666"
+        value={summaryValues.food_requirements}
+        onChangeText={(text) =>
+          handleChangeSummary("food_requirements", text)
+        }
+      />
 
       <Text style={styles.sectionTitle}>Logistique</Text>
-      <Text style={styles.paragraph}>
-        {sheet.logistics_requirements || "Aucune demande spécifique."}
-      </Text>
+      <TextInput
+        style={[styles.input, styles.multilineInput]}
+        multiline
+        placeholder="Accès scène, horaires d’arrivée, parking, déchargement..."
+        placeholderTextColor="#666"
+        value={summaryValues.logistics_requirements}
+        onChangeText={(text) =>
+          handleChangeSummary("logistics_requirements", text)
+        }
+      />
 
       <Text style={styles.sectionTitle}>Autres demandes</Text>
-      <Text style={styles.paragraph}>
-        {sheet.other_requirements || "Rien de particulier."}
-      </Text>
+      <TextInput
+        style={[styles.input, styles.multilineInput]}
+        multiline
+        placeholder="Tout ce qui ne rentre pas dans les autres catégories"
+        placeholderTextColor="#666"
+        value={summaryValues.other_requirements}
+        onChangeText={(text) =>
+          handleChangeSummary("other_requirements", text)
+        }
+      />
+
+      <View style={styles.summaryActions}>
+        <TouchableOpacity
+          style={[
+            styles.summarySaveButton,
+            savingSummary && { opacity: 0.7 },
+          ]}
+          onPress={handleSaveSummary}
+          disabled={savingSummary}
+        >
+          {savingSummary ? (
+            <ActivityIndicator color="#000" />
+          ) : (
+            <Text style={styles.summarySaveButtonText}>Enregistrer</Text>
+          )}
+        </TouchableOpacity>
+      </View>
     </ScrollView>
   );
 
@@ -259,13 +398,8 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
     );
   };
 
-
   const renderCreateMemberForm = () => {
     if (!showCreateMemberForm || mode !== "members") return null;
-
-    const selectedPerson = bandMembers.find(
-      (m) => m.id === createMemberValues.person_id
-    );
 
     return (
       <View style={styles.createCard}>
@@ -385,7 +519,6 @@ export default function TechSheetDetailScreen({ auth, band, techSheet, onBack })
       </View>
     );
   };
-
 
   // ---------- GEAR (LISTE) ----------
 
@@ -1290,7 +1423,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
     fontStyle: "italic",
   },
-    memberOption: {
+  memberOption: {
     paddingVertical: 6,
     paddingHorizontal: 8,
     borderRadius: 8,
@@ -1372,6 +1505,10 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
   },
+  multilineInput: {
+    height: 80,
+    textAlignVertical: "top",
+  },
   createActions: {
     flexDirection: "row",
     justifyContent: "flex-end",
@@ -1420,6 +1557,21 @@ const styles = StyleSheet.create({
   },
   toggleTextActive: {
     color: "#000",
+    fontWeight: "bold",
+  },
+  summaryActions: {
+    marginTop: 16,
+    alignItems: "flex-end",
+  },
+  summarySaveButton: {
+    backgroundColor: "#f5c518",
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 999,
+  },
+  summarySaveButtonText: {
+    color: "#000",
+    fontSize: 14,
     fontWeight: "bold",
   },
 });

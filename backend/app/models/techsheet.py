@@ -88,15 +88,18 @@ class TechSheetMember(db.Model):
     tech_sheet = db.relationship("TechSheet", back_populates="members")
     person = db.relationship("Person", backref="tech_sheet_members")
 
-    def to_dict(self):
-        return {
+    def to_dict(self, include_person: bool = False):
+        data = {
             "id": self.id,
-            "tech_sheet_id": self.tech_sheet_id,
+            "techsheet_id": self.tech_sheet_id,
             "person_id": self.person_id,
             "display_order": self.display_order,
             "custom_role": self.custom_role,
             "notes": self.notes,
         }
+        if include_person and self.person:
+            data["person"] = self.person.to_dict()
+        return data
 
 
 class GearItem(db.Model):

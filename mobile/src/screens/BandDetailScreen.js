@@ -14,6 +14,18 @@ import {
 import * as ImagePicker from "expo-image-picker";
 import { apiRequest } from "../api/client";
 
+// Valeurs par défaut du formulaire membre
+const EMPTY_MEMBER_VALUES = {
+  full_name: "",
+  stage_role: "",
+  allergies: "",
+  disability: "",
+  notes: "",
+  is_active: true,
+  is_vegetarian: false,
+  is_vegan: false,
+};
+
 export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }) {
   const [mode, setMode] = useState("members"); // "members" | "techsheets"
   const [members, setMembers] = useState([]);
@@ -21,17 +33,14 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // état pour la création d'un membre
+  // état pour la création / édition d'un membre
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [createValues, setCreateValues] = useState({
-    full_name: "",
-    stage_role: "",
-    allergies: "",
-    disability: "",
-    notes: "",
-  });
+  const [createValues, setCreateValues] = useState(() => ({
+    ...EMPTY_MEMBER_VALUES,
+  }));
   const [createError, setCreateError] = useState("");
   const [creating, setCreating] = useState(false);
+  const [editingMember, setEditingMember] = useState(null); // null = création, objet = édition
 
   const [bandData, setBandData] = useState(band);
 
@@ -73,6 +82,7 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
     }));
   };
 
+  // Création ou édition d'un membre (POST ou PUT suivant editingMember)
   const handleSubmitCreateMember = async () => {
     setCreateError("");
     if (!createValues.full_name.trim()) {
@@ -88,35 +98,66 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
         allergies: createValues.allergies.trim() || null,
         disability: createValues.disability.trim() || null,
         notes: createValues.notes.trim() || null,
+        is_active: createValues.is_active !== false,
+        is_vegetarian: !!createValues.is_vegetarian,
+        is_vegan: !!createValues.is_vegan,
       };
 
-      const newMember = await apiRequest(
-        `/api/bands/${band.id}/members`,
-        {
+      let savedMember;
+
+      if (editingMember) {
+        // EDITION
+        savedMember = await apiRequest(
+          `/api/members/${editingMember.id}`,
+          {
+            method: "PATCH",
+            token: auth.token,
+            body: payload,
+          }
+        );
+
+        setMembers((prev) =>
+          prev.map((m) => (m.id === savedMember.id ? savedMember : m))
+        );
+      } else {
+        // CREATION ...
+        savedMember = await apiRequest(`/api/bands/${band.id}/members`, {
           method: "POST",
           token: auth.token,
           body: payload,
-        }
-      );
+        });
 
-      // on préprend le nouveau membre dans la liste
-      setMembers((prev) => [newMember, ...prev]);
+        // on préprend le nouveau membre dans la liste
+        setMembers((prev) => [savedMember, ...prev]);
+      }
 
       // reset formulaire
-      setCreateValues({
-        full_name: "",
-        stage_role: "",
-        allergies: "",
-        disability: "",
-        notes: "",
-      });
+      setCreateValues({ ...EMPTY_MEMBER_VALUES });
+      setEditingMember(null);
       setShowCreateForm(false);
     } catch (e) {
       console.error(e);
-      setCreateError(e.message || "Impossible de créer le membre");
+      setCreateError(e.message || "Impossible d’enregistrer le membre");
     } finally {
       setCreating(false);
     }
+  };
+
+  // Ouvrir le formulaire en mode édition
+  const handleEditMember = (member) => {
+    setEditingMember(member);
+    setCreateValues({
+      full_name: member.full_name || "",
+      stage_role: member.stage_role || "",
+      allergies: member.allergies || "",
+      disability: member.disability || "",
+      notes: member.notes || "",
+      is_active: member.is_active !== false,
+      is_vegetarian: !!member.is_vegetarian,
+      is_vegan: !!member.is_vegan,
+    });
+    setCreateError("");
+    setShowCreateForm(true);
   };
 
   const handlePickLogo = async () => {
@@ -178,14 +219,12 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
 
       setUploadingLogo(true);
 
-      // adapte l’URL si ta route est différente
       const updatedBand = await apiRequest(`/api/bands/${band.id}/logo`, {
         method: "POST",
         token: auth.token,
         body: formData,
       });
 
-      // On suppose que l’API renvoie le band à jour (avec logo_url)
       setBandData(updatedBand);
     } catch (e) {
       console.error(e);
@@ -242,18 +281,35 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
   };
 
   const renderMember = ({ item }) => {
-    const isActive = item.is_active;
+    const isActive = item.is_active !== false;
+
     return (
       <View style={styles.card}>
-        <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+          }}
+        >
           <Text style={styles.memberName}>{item.full_name}</Text>
-          <View
-            style={[
-              styles.badge,
-              { backgroundColor: isActive ? "#2ecc71" : "#7f8c8d" },
-            ]}
-          >
-            <Text style={styles.badgeText}>{isActive ? "Actif" : "Archivé"}</Text>
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <TouchableOpacity
+              style={styles.memberEditBtn}
+              onPress={() => handleEditMember(item)}
+            >
+              <Text style={styles.memberEditText}>✏️</Text>
+            </TouchableOpacity>
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: isActive ? "#2ecc71" : "#7f8c8d" },
+              ]}
+            >
+              <Text style={styles.badgeText}>
+                {isActive ? "Actif" : "Archivé"}
+              </Text>
+            </View>
           </View>
         </View>
         {item.stage_role ? (
@@ -264,6 +320,11 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
         ) : null}
         {item.disability ? (
           <Text style={styles.memberInfo}>Handicap : {item.disability}</Text>
+        ) : null}
+        {item.is_vegan ? (
+          <Text style={styles.memberInfo}>Régime : Vegan 🌱</Text>
+        ) : item.is_vegetarian ? (
+          <Text style={styles.memberInfo}>Régime : Végétarien 🌿</Text>
         ) : null}
         {item.notes ? (
           <Text style={styles.memberNotes}>{item.notes}</Text>
@@ -380,14 +441,37 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
   const renderCreateMemberForm = () => {
     if (!showCreateForm || mode !== "members") return null;
 
+    const diet = createValues.is_vegan
+      ? "vegan"
+      : createValues.is_vegetarian
+      ? "veg"
+      : "omni";
+
+    const setDiet = (mode) => {
+      if (mode === "omni") {
+        handleChangeCreate("is_vegetarian", false);
+        handleChangeCreate("is_vegan", false);
+      } else if (mode === "veg") {
+        handleChangeCreate("is_vegetarian", true);
+        handleChangeCreate("is_vegan", false);
+      } else if (mode === "vegan") {
+        handleChangeCreate("is_vegetarian", true);
+        handleChangeCreate("is_vegan", true);
+      }
+    };
+
+    const isActive = createValues.is_active !== false;
+
     return (
       <View style={styles.createCard}>
-        <Text style={styles.createTitle}>Nouveau membre</Text>
+        <Text style={styles.createTitle}>
+          {editingMember ? "Modifier un membre" : "Nouveau membre"}
+        </Text>
 
         {createError ? <Text style={styles.error}>{createError}</Text> : null}
 
         <ScrollView
-          style={{ maxHeight: 260, marginTop: 8 }}
+          style={{ maxHeight: 320, marginTop: 8 }}
           keyboardShouldPersistTaps="handled"
         >
           <Text style={styles.label}>Nom complet *</Text>
@@ -426,6 +510,94 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
             onChangeText={(text) => handleChangeCreate("disability", text)}
           />
 
+          <Text style={styles.label}>Régime alimentaire</Text>
+          <View style={styles.toggleRow}>
+            <TouchableOpacity
+              style={[
+                styles.toggleBtn,
+                diet === "omni" && styles.toggleBtnActive,
+              ]}
+              onPress={() => setDiet("omni")}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  diet === "omni" && styles.toggleTextActive,
+                ]}
+              >
+                Omni
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.toggleBtn,
+                diet === "veg" && styles.toggleBtnActive,
+              ]}
+              onPress={() => setDiet("veg")}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  diet === "veg" && styles.toggleTextActive,
+                ]}
+              >
+                Végé
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.toggleBtn,
+                diet === "vegan" && styles.toggleBtnActive,
+              ]}
+              onPress={() => setDiet("vegan")}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  diet === "vegan" && styles.toggleTextActive,
+                ]}
+              >
+                Vegan
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.label}>Statut</Text>
+          <View style={styles.toggleRow}>
+            <TouchableOpacity
+              style={[
+                styles.toggleBtn,
+                isActive && styles.toggleBtnActive,
+              ]}
+              onPress={() => handleChangeCreate("is_active", true)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  isActive && styles.toggleTextActive,
+                ]}
+              >
+                Actif
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.toggleBtn,
+                !isActive && styles.toggleBtnActive,
+              ]}
+              onPress={() => handleChangeCreate("is_active", false)}
+            >
+              <Text
+                style={[
+                  styles.toggleText,
+                  !isActive && styles.toggleTextActive,
+                ]}
+              >
+                Archivé
+              </Text>
+            </TouchableOpacity>
+          </View>
+
           <Text style={styles.label}>Notes</Text>
           <TextInput
             style={[styles.input, { height: 70, textAlignVertical: "top" }]}
@@ -443,6 +615,8 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
             onPress={() => {
               setShowCreateForm(false);
               setCreateError("");
+              setEditingMember(null);
+              setCreateValues({ ...EMPTY_MEMBER_VALUES });
             }}
             disabled={creating}
           >
@@ -528,6 +702,8 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
             onPress={() => {
               setShowCreateForm((prev) => !prev);
               setCreateError("");
+              setEditingMember(null);
+              setCreateValues({ ...EMPTY_MEMBER_VALUES });
             }}
           >
             <Text style={styles.addBtnText}>{showCreateForm ? "–" : "+"}</Text>
@@ -535,7 +711,7 @@ export default function BandDetailScreen({ auth, band, onBack, onOpenTechSheet }
         )}
       </View>
 
-      {/* Formulaire création membre */}
+      {/* Formulaire création / édition membre */}
       {renderCreateMemberForm()}
 
       {/* Contenu principal */}
@@ -687,6 +863,17 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: "bold",
   },
+  memberEditBtn: {
+    marginRight: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 999,
+    backgroundColor: "#333",
+  },
+  memberEditText: {
+    color: "#fff",
+    fontSize: 12,
+  },
   sheetName: {
     color: "#fff",
     fontSize: 16,
@@ -806,5 +993,31 @@ const styles = StyleSheet.create({
     color: "#ff6b6b",
     fontSize: 11,
     marginTop: 4,
+  },
+  toggleRow: {
+    flexDirection: "row",
+    marginTop: 4,
+  },
+  toggleBtn: {
+    flex: 1,
+    paddingVertical: 6,
+    paddingHorizontal: 8,
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: "#555",
+    marginRight: 6,
+    alignItems: "center",
+  },
+  toggleBtnActive: {
+    backgroundColor: "#f5c518",
+    borderColor: "#f5c518",
+  },
+  toggleText: {
+    color: "#ccc",
+    fontSize: 12,
+    fontWeight: "600",
+  },
+  toggleTextActive: {
+    color: "#000",
   },
 });

@@ -153,14 +153,19 @@ def list_techsheet_members(tech_sheet_id):
 
 @techsheets_bp.post("/techsheets/<int:tech_sheet_id>/members")
 @jwt_required()
-def create_techsheet_member(techsheet_id):
+def create_techsheet_member(tech_sheet_id):
     user_id = int(get_jwt_identity())
 
-    techsheet = TechSheet.query.get_or_404(techsheet_id)
+    techsheet = TechSheet.query.get_or_404(tech_sheet_id)
     band = techsheet.band
 
-    if band.owner_id != user_id:
-        return jsonify({"msg": "Forbidden"}), 403
+    # 🔹 Vérifier que l'utilisateur est bien membre du groupe
+    membership = BandUserRole.query.filter_by(
+        band_id=band.id,
+        user_id=user_id,
+    ).first()
+    if not membership:
+        return jsonify({"msg": "You are not a member of this band"}), 403
 
     data = request.get_json() or {}
 
@@ -173,7 +178,8 @@ def create_techsheet_member(techsheet_id):
         return jsonify({"msg": "This person does not belong to this band"}), 400
 
     existing = TechSheetMember.query.filter_by(
-        techsheet_id=techsheet.id, person_id=person.id
+        tech_sheet_id=techsheet.id,
+        person_id=person.id,
     ).first()
     if existing:
         return jsonify({"msg": "Member already attached to this techsheet"}), 400
@@ -191,7 +197,7 @@ def create_techsheet_member(techsheet_id):
     notes = (data.get("notes") or None) or None
 
     member_link = TechSheetMember(
-        techsheet_id=techsheet.id,
+        tech_sheet_id=techsheet.id,
         person_id=person.id,
         display_order=display_order,
         custom_role=custom_role,
@@ -201,7 +207,7 @@ def create_techsheet_member(techsheet_id):
     db.session.add(member_link)
     db.session.commit()
 
-    return jsonify(member_link.to_dict()), 201
+    return jsonify(member_link.to_dict(include_person=True)), 201
 
 
 # --- Matériel --- #
